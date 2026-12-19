@@ -28,13 +28,14 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-models = ["torch>=2.2", "torch_geometric"]
-train = ["torch>=2.2", "torch_geometric", "pyyaml"]
+models = ["torch>=2.2,<2.16", "torch_geometric"]
+train = ["torch>=2.2,<2.16", "torch_geometric", "pyyaml"]
 zarr = ["zarr"]
 hub = ["huggingface_hub"]
 # SOLPS raw-file converters additionally require the ORNL SOLPS-routines
 # package (solps_routines) on the python path.
-dev = ["pytest", "ruff"]
+# torch bound: the tests run the torch models when torch is installed
+dev = ["pytest", "ruff", "torch>=2.2,<2.16"]
 
 [project.scripts]
 solstice-b2fstati = "solstice.data.converters.to_solps:main"
