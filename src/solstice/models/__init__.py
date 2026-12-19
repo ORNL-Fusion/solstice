@@ -14,3 +14,4 @@
 from solstice.models.base import ModelInterface, SourceModel, StateModel  # noqa: F401
 from solstice.models.mlp import MLPv1  # noqa: F401
 from solstice.models.registry import build_model, get_model, register_model  # noqa: F401
+from solstice.models.unet import UNet  # noqa: F401

@@ -164,6 +164,11 @@ def run(cfg: dict, eval_only: bool = False, device_arg: str | None = None) -> di
                  "out_features": len(out_norm.names), "n_cells": graph.n_cells, **mcfg.get("config", {})}
     if mcfg.get("heads"):
         model_cfg["head_index"] = head_groups(out_norm.names, mcfg["heads"])
+    if mcfg.get("class") == "unet":                     # image model: structured stores only
+        ny, nx = int(ds.attrs["ny"]), int(ds.attrs["nx"])
+        if not np.array_equal((ds["cell_ix"].values - 1) * ny + ds["cell_iy"].values - 1, np.arange(ny * nx)):
+            raise ValueError("unet: the store cells are not in structured order (cell = ix * ny + iy)")
+        model_cfg.update(ny=ny, nx=nx)
     model = build_model(mcfg.get("class", "gnn"), model_cfg)
     export_meta = {"model_class": mcfg.get("class", "gnn"), "config": model_cfg,
                    **in_norm.to_dict(), **out_norm.to_dict(),
@@ -220,7 +225,14 @@ def main(argv=None):
     ap.add_argument("--device", default=None, help="cuda | cpu | mps (default: cuda if available)")
     args = ap.parse_args(argv)
     cfg = load_config(args.config, args.set)
-    run(cfg, eval_only=args.eval_only, device_arg=args.device)
+    if cfg.get("task") == "inverse":                    # amortised inverse: fields -> parameters
+        from solstice.training.inverse import run_inverse
+        run_inverse(cfg, eval_only=args.eval_only, device_arg=args.device)
+    elif cfg.get("task") == "cycle":                   # F + G jointly, cycle-consistent
+        from solstice.training.cycle import run_cycle
+        run_cycle(cfg, eval_only=args.eval_only, device_arg=args.device)
+    else:
+        run(cfg, eval_only=args.eval_only, device_arg=args.device)
     if torch.distributed.is_initialized():
         torch.distributed.destroy_process_group()
 
